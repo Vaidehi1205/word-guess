@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Hangman Game</title>
+  <style>
+    body {
+    background: #f4f4f4;
+    font-family: 'Poppins', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+.container {
+    background: white;
+    width: 400px;
+    padding: 25px;
+    box-shadow: 0px 4px 20px rgba(0,0,0,0.1);
+    border-radius: 15px;
+    text-align: center;
+}
+
+h1 {
+    margin-bottom: 15px;
+    color: #333;
+}
+
+#word-display {
+    font-size: 32px;
+    letter-spacing: 8px;
+    margin: 20px 0;
+    font-weight: bold;
+    color: #222;
+}
+
+#hint-box {
+    background: #ffe9b5;
+    padding: 10px;
+    border-radius: 10px;
+    font-size: 15px;
+    margin-bottom: 15px;
+}
+
+#letter-input {
+    padding: 10px;
+    width: 120px;
+    font-size: 18px;
+}
+
+button {
+    padding: 10px 15px;
+    margin-top: 10px;
+    cursor: pointer;
+    border: none;
+    background: #ff9800;
+    color: white;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+button:hover {
+    background: #e68900;
+}
+
+.restart {
+    background: #2196f3;
+}
+
+.restart:hover {
+    background: #0b7dda;
+}
+
+#message {
+    margin: 10px;
+    font-size: 18px;
+    color: #444;
+}
+
+#attempts-box {
+    margin-top: 15px;
+    font-size: 17px;
+    color: #333;
+}
+
+  </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎮 Hangman Game</h1>
+
+    <div id="hint-box">
+        <strong>Hint:</strong> {{ hint }}
+    </div>
+
+    <div id="word-display">{{ ' '.join(guessedWord) }}</div>
+
+
+    <div id="message"></div>
+
+    <input type="text" id="letter-input" maxlength="1" placeholder="Enter a letter">
+    <button onclick="makeGuess()">Guess</button>
+
+    <button class="restart" onclick="restartGame()">Restart Game</button>
+
+    <div id="attempts-box">Attempts left: 10</div>
+</div>
+
+<script>
+  function updateWordDisplay(letters) {
+    document.getElementById("word-display").innerText = letters.join(" ");
+}
+
+function makeGuess() {
+    let letter = document.getElementById("letter-input").value;
+
+    if (letter.trim() === "") return;
+
+    fetch("/guess", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "letter=" + letter
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("message").innerText = data.message;
+        updateWordDisplay(data.guessedWord);
+        document.getElementById("attempts-box").innerText = "Attempts left: " + data.attempts;
+
+        if (data.done === true) {
+            document.getElementById("letter-input").disabled = true;
+        }
+
+        document.getElementById("letter-input").value = "";
+    });
+}
+
+function restartGame() {
+    fetch("/restart", {
+        method: "POST"
+    })
+    .then(res => res.json())
+    .then(data => {
+        updateWordDisplay(data.guessedWord);
+        document.getElementById("message").innerText = data.message;
+        document.getElementById("attempts-box").innerText = "Attempts left: " + data.attempts;
+        document.getElementById("hint-box").innerHTML = "<strong>Hint:</strong> " + data.hint;
+        document.getElementById("letter-input").disabled = false;
+    });
+}
+
+</script>
+
+</body>
+</html>
